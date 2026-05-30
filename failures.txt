@@ -1,0 +1,8 @@
+  FAIL audit_ed25519_verification.yml: 10 passed, 1 failed (confirmed failure)
+  FAIL audit_hmac_chain_restart.yml: 12 passed, 1 failed (confirmed failure)
+  FAIL auto_index_id.yml: 10 passed, 3 failed (confirmed failure)
+  FAIL auto_index_id_advanced.yml: 15 passed, 1 failed (confirmed failure)
+  FAIL auto_index_lifecycle.yml: 26 passed, 4 failed (confirmed failure)
+  FAIL geode_advanced_math_algorithms.yml: 15 passed, 1 failed (confirmed
+failure)
+
