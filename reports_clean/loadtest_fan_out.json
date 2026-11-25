@@ -1,0 +1,105 @@
+{
+  "timestamp": "2026-04-18T22:56:42Z",
+  "dsn": "localhost:3141?insecure=true\u0026user=geode\u0026pass=***",
+  "scenario": "fan_out",
+  "query_type": "Cross-type 2-hop: person-\u003eperson-\u003ecompany (2.2K nodes, 8K edges)",
+  "data_size": {
+    "nodes": 2200,
+    "edges": 8000
+  },
+  "levels": [
+    {
+      "concurrency": 1,
+      "total_queries": 12,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "5s",
+      "qps": 2.4,
+      "latency_p50": "440.144957ms",
+      "latency_p95": "573.685818ms",
+      "latency_p99": "573.685818ms",
+      "latency_mean": "449.036906ms",
+      "latency_max": "573.685818ms"
+    },
+    {
+      "concurrency": 2,
+      "total_queries": 13,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "5s",
+      "qps": 2.6,
+      "latency_p50": "874.045032ms",
+      "latency_p95": "907.759893ms",
+      "latency_p99": "907.759893ms",
+      "latency_mean": "843.362588ms",
+      "latency_max": "907.759893ms"
+    },
+    {
+      "concurrency": 4,
+      "total_queries": 15,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "5s",
+      "qps": 3,
+      "latency_p50": "1.817185088s",
+      "latency_p95": "2.275893447s",
+      "latency_p99": "2.275893447s",
+      "latency_mean": "1.637805357s",
+      "latency_max": "2.275893447s"
+    },
+    {
+      "concurrency": 8,
+      "total_queries": 18,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "5s",
+      "qps": 3.6,
+      "latency_p50": "3.629804661s",
+      "latency_p95": "4.117278492s",
+      "latency_p99": "4.117278492s",
+      "latency_mean": "2.942819314s",
+      "latency_max": "4.117278492s"
+    },
+    {
+      "concurrency": 16,
+      "total_queries": 27,
+      "errors": 8,
+      "error_rate": 0.2962962962962963,
+      "duration": "5s",
+      "qps": 3.8,
+      "latency_p50": "3.539786247s",
+      "latency_p95": "4.101974767s",
+      "latency_p99": "4.101974767s",
+      "latency_mean": "2.932254855s",
+      "latency_max": "4.101974767s",
+      "error_samples": [
+        "driver: bad connection",
+        "failed to receive HELLO response: geode: transport read_length to localhost:3141: deadline exceeded",
+        "failed to receive HELLO response: context deadline exceeded",
+        "failed to receive HELLO response: geode: transport read_length to localhost:3141: deadline exceeded",
+        "context deadline exceeded"
+      ]
+    },
+    {
+      "concurrency": 32,
+      "total_queries": 39,
+      "errors": 24,
+      "error_rate": 0.6153846153846154,
+      "duration": "5s",
+      "qps": 3,
+      "latency_p50": "4.070810625s",
+      "latency_p95": "5.178433223s",
+      "latency_p99": "5.178433223s",
+      "latency_mean": "3.608499573s",
+      "latency_max": "5.178433223s",
+      "error_samples": [
+        "failed to receive HELLO response: geode: transport read_length to localhost:3141: deadline exceeded",
+        "failed to receive HELLO response: geode: transport read_length to localhost:3141: deadline exceeded",
+        "context deadline exceeded",
+        "failed to receive HELLO response: geode: transport read_length to localhost:3141: deadline exceeded",
+        "context deadline exceeded"
+      ]
+    }
+  ],
+  "summary": "Peak QPS: 3.6 at c=8. Max tested: c=32 (3.0 QPS, 61.5% errors)"
+}

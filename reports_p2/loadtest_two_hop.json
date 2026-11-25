@@ -1,0 +1,58 @@
+{
+  "timestamp": "2026-04-20T12:52:04Z",
+  "dsn": "127.0.0.1:3141?insecure=true\u0026user=geode\u0026pass=***",
+  "scenario": "two_hop",
+  "query_type": "Two-hop traversal with DISTINCT: person-\u003eperson-\u003eperson (2K nodes, 8K edges)",
+  "data_size": {
+    "nodes": 2000,
+    "edges": 8000
+  },
+  "levels": [
+    {
+      "concurrency": 1,
+      "total_queries": 3,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "10s",
+      "qps": 0.3,
+      "latency_p50": "4.201103098s",
+      "latency_p95": "4.226568685s",
+      "latency_p99": "4.226568685s",
+      "latency_mean": "4.206649731s",
+      "latency_max": "4.226568685s"
+    },
+    {
+      "concurrency": 2,
+      "total_queries": 4,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "10s",
+      "qps": 0.4,
+      "latency_p50": "7.640796139s",
+      "latency_p95": "8.295653717s",
+      "latency_p99": "8.295653717s",
+      "latency_mean": "7.697440459s",
+      "latency_max": "8.295653717s"
+    },
+    {
+      "concurrency": 4,
+      "total_queries": 4,
+      "errors": 4,
+      "error_rate": 1,
+      "duration": "10s",
+      "qps": 0,
+      "latency_p50": "",
+      "latency_p95": "",
+      "latency_p99": "",
+      "latency_mean": "",
+      "latency_max": "",
+      "error_samples": [
+        "context deadline exceeded",
+        "context deadline exceeded",
+        "context deadline exceeded",
+        "context deadline exceeded"
+      ]
+    }
+  ],
+  "summary": "Peak QPS: 0.4 at c=2. Max tested: c=4 (0.0 QPS, 100.0% errors)"
+}

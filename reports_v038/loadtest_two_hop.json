@@ -1,0 +1,68 @@
+{
+  "timestamp": "2026-04-19T12:16:53Z",
+  "dsn": "127.0.0.1:3141?insecure=true\u0026user=geode\u0026pass=***",
+  "scenario": "two_hop",
+  "query_type": "Two-hop traversal with DISTINCT: person-\u003eperson-\u003eperson (2K nodes, 8K edges)",
+  "data_size": {
+    "nodes": 2000,
+    "edges": 8000
+  },
+  "levels": [
+    {
+      "concurrency": 1,
+      "total_queries": 6,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "5s",
+      "qps": 1.2,
+      "latency_p50": "948.428559ms",
+      "latency_p95": "988.81114ms",
+      "latency_p99": "988.81114ms",
+      "latency_mean": "938.748417ms",
+      "latency_max": "988.81114ms"
+    },
+    {
+      "concurrency": 2,
+      "total_queries": 7,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "5s",
+      "qps": 1.4,
+      "latency_p50": "1.399421814s",
+      "latency_p95": "2.408940369s",
+      "latency_p99": "2.408940369s",
+      "latency_mean": "1.664275893s",
+      "latency_max": "2.408940369s"
+    },
+    {
+      "concurrency": 4,
+      "total_queries": 8,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "5s",
+      "qps": 1.6,
+      "latency_p50": "4.601044403s",
+      "latency_p95": "5.562304003s",
+      "latency_p99": "5.562304003s",
+      "latency_mean": "5.066930025s",
+      "latency_max": "5.562304003s"
+    },
+    {
+      "concurrency": 8,
+      "total_queries": 8,
+      "errors": 1,
+      "error_rate": 0.125,
+      "duration": "5s",
+      "qps": 1.4,
+      "latency_p50": "9.979515813s",
+      "latency_p95": "9.993395375s",
+      "latency_p99": "9.993395375s",
+      "latency_mean": "9.976025866s",
+      "latency_max": "9.993395375s",
+      "error_samples": [
+        "context deadline exceeded"
+      ]
+    }
+  ],
+  "summary": "Peak QPS: 1.6 at c=4. Max tested: c=8 (1.4 QPS, 12.5% errors)"
+}

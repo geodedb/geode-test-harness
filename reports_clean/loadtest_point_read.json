@@ -1,0 +1,105 @@
+{
+  "timestamp": "2026-04-18T22:18:12Z",
+  "dsn": "localhost:3141?insecure=true\u0026user=geode\u0026pass=***",
+  "scenario": "point_read",
+  "query_type": "Property lookup: MATCH by lt_id (500 nodes)",
+  "data_size": {
+    "nodes": 500,
+    "edges": 0
+  },
+  "levels": [
+    {
+      "concurrency": 1,
+      "total_queries": 143,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "5s",
+      "qps": 28.6,
+      "latency_p50": "30.271362ms",
+      "latency_p95": "56.206456ms",
+      "latency_p99": "75.179279ms",
+      "latency_mean": "34.971946ms",
+      "latency_max": "76.715395ms"
+    },
+    {
+      "concurrency": 2,
+      "total_queries": 97,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "5s",
+      "qps": 19.4,
+      "latency_p50": "102.37152ms",
+      "latency_p95": "146.387509ms",
+      "latency_p99": "251.718441ms",
+      "latency_mean": "104.453096ms",
+      "latency_max": "251.718441ms"
+    },
+    {
+      "concurrency": 4,
+      "total_queries": 90,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "5s",
+      "qps": 18,
+      "latency_p50": "250.944268ms",
+      "latency_p95": "307.067614ms",
+      "latency_p99": "599.90285ms",
+      "latency_mean": "228.80139ms",
+      "latency_max": "599.90285ms"
+    },
+    {
+      "concurrency": 8,
+      "total_queries": 91,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "5s",
+      "qps": 18.2,
+      "latency_p50": "518.56761ms",
+      "latency_p95": "614.983089ms",
+      "latency_p99": "1.022400469s",
+      "latency_mean": "465.278237ms",
+      "latency_max": "1.022400469s"
+    },
+    {
+      "concurrency": 16,
+      "total_queries": 95,
+      "errors": 8,
+      "error_rate": 0.08421052631578947,
+      "duration": "5s",
+      "qps": 17.4,
+      "latency_p50": "553.546969ms",
+      "latency_p95": "617.749803ms",
+      "latency_p99": "987.549224ms",
+      "latency_mean": "488.943032ms",
+      "latency_max": "987.549224ms",
+      "error_samples": [
+        "context deadline exceeded",
+        "context deadline exceeded",
+        "context deadline exceeded",
+        "context deadline exceeded",
+        "context deadline exceeded"
+      ]
+    },
+    {
+      "concurrency": 32,
+      "total_queries": 109,
+      "errors": 24,
+      "error_rate": 0.22018348623853212,
+      "duration": "5s",
+      "qps": 17,
+      "latency_p50": "545.513241ms",
+      "latency_p95": "589.580691ms",
+      "latency_p99": "1.102358711s",
+      "latency_mean": "499.475079ms",
+      "latency_max": "1.102358711s",
+      "error_samples": [
+        "context deadline exceeded",
+        "context deadline exceeded",
+        "driver: bad connection",
+        "geode: transport open_stream to localhost:3141: failed to open stream on pooled connection: context deadline exceeded",
+        "failed to receive HELLO response: geode: transport read_length to localhost:3141: deadline exceeded"
+      ]
+    }
+  ],
+  "summary": "Peak QPS: 28.6 at c=1. Max tested: c=32 (17.0 QPS, 22.0% errors)"
+}

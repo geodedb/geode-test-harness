@@ -1,0 +1,72 @@
+{
+  "timestamp": "2026-04-18T22:39:49Z",
+  "dsn": "localhost:3141?insecure=true\u0026user=geode\u0026pass=***",
+  "scenario": "two_hop",
+  "query_type": "Two-hop traversal with DISTINCT: person-\u003eperson-\u003eperson (2K nodes, 8K edges)",
+  "data_size": {
+    "nodes": 2000,
+    "edges": 8000
+  },
+  "levels": [
+    {
+      "concurrency": 1,
+      "total_queries": 3,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "5s",
+      "qps": 0.6,
+      "latency_p50": "2.259670403s",
+      "latency_p95": "2.417469668s",
+      "latency_p99": "2.417469668s",
+      "latency_mean": "2.296754003s",
+      "latency_max": "2.417469668s"
+    },
+    {
+      "concurrency": 2,
+      "total_queries": 4,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "5s",
+      "qps": 0.8,
+      "latency_p50": "4.344900944s",
+      "latency_p95": "4.515018345s",
+      "latency_p99": "4.515018345s",
+      "latency_mean": "3.870064272s",
+      "latency_max": "4.515018345s"
+    },
+    {
+      "concurrency": 4,
+      "total_queries": 6,
+      "errors": 0,
+      "error_rate": 0,
+      "duration": "5s",
+      "qps": 1.2,
+      "latency_p50": "6.965081815s",
+      "latency_p95": "8.977872981s",
+      "latency_p99": "8.977872981s",
+      "latency_mean": "6.784550627s",
+      "latency_max": "8.977872981s"
+    },
+    {
+      "concurrency": 8,
+      "total_queries": 10,
+      "errors": 6,
+      "error_rate": 0.6,
+      "duration": "5s",
+      "qps": 0.8,
+      "latency_p50": "4.49286676s",
+      "latency_p95": "9.142551979s",
+      "latency_p99": "9.142551979s",
+      "latency_mean": "5.650562879s",
+      "latency_max": "9.142551979s",
+      "error_samples": [
+        "context deadline exceeded",
+        "context deadline exceeded",
+        "context deadline exceeded",
+        "geode: transport open_stream to localhost:3141: failed to open stream on pooled connection: context deadline exceeded",
+        "context deadline exceeded"
+      ]
+    }
+  ],
+  "summary": "Peak QPS: 1.2 at c=4. Max tested: c=8 (0.8 QPS, 60.0% errors)"
+}
