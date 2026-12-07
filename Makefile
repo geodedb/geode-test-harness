@@ -313,9 +313,15 @@ GEODETESTLAB_VENV := $(GEODETESTLAB_CLI)/.venv
 GEODETESTLAB_PIP := $(GEODETESTLAB_VENV)/bin/pip
 GEODETESTLAB_PYTHON := $(GEODETESTLAB_VENV)/bin/python3
 
-# Auto-detect geodetestlab: prefer system-installed, fall back to venv
-# Uses = (recursive) so it re-evaluates after auto-install
-GEODETESTLAB = $(or $(shell command -v geodetestlab 2>/dev/null),$(wildcard $(GEODETESTLAB_VENV)/bin/geodetestlab))
+# Auto-detect geodetestlab: prefer the checkout's venv so PATH managers cannot
+# shadow it with a stale shim.  A system command is accepted only if it can
+# actually start.  Uses = (recursive) so it re-evaluates after auto-setup.
+GEODETESTLAB = $(or \
+	$(wildcard $(GEODETESTLAB_VENV)/bin/geodetestlab),\
+	$(shell candidate="$$(command -v geodetestlab 2>/dev/null)"; \
+		if [ -n "$$candidate" ] && "$$candidate" --help >/dev/null 2>&1; then \
+			printf '%s\n' "$$candidate"; \
+		fi))
 
 # Geode binary: prefer ../geode/zig-out/bin/geode, then system
 GEODE_BINARY ?= $(shell \
@@ -352,11 +358,12 @@ geodetestlab-install:
 	fi
 	@echo "Installed. Run 'geodetestlab --help' to verify."
 
-# Verify prerequisites before running tests; auto-install via pipx if missing
+# Verify prerequisites before running tests; create the checkout-local venv if
+# no usable command is installed.  Keeping this local also avoids PATH shims.
 .check-geodetestlab:
 	@if [ -z "$(GEODETESTLAB)" ]; then \
-		echo "geodetestlab not found, installing via pipx..."; \
-		$(MAKE) geodetestlab-install; \
+		echo "geodetestlab not found, setting up the project venv..."; \
+		$(MAKE) geodetestlab-setup; \
 	fi
 
 .check-geode-binary:
