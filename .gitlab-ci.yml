@@ -158,7 +158,7 @@ lint-security:
 
 build-zig:
   extends: .build-template
-  image: alpine:3.24
+  image: alpine:3.25
   variables:
     ZIG_GLOBAL_CACHE_DIR: "$CI_PROJECT_DIR/.zig-packages"
     GIT_CONFIG_COUNT: "2"
@@ -237,7 +237,7 @@ build-go:
 
 build-rust:
   extends: .build-template
-  image: rust:1.99
+  image: rust:1.100
   cache:
     key: rust-${CI_COMMIT_REF_SLUG}
     paths:
@@ -275,7 +275,7 @@ build-geode-server:
   stage: integration
   timeout: 90m
   tags: [company, linux, x86]
-  image: alpine:3.24
+  image: alpine:3.25
   needs:
     - job: build-zig
       artifacts: true
@@ -351,7 +351,7 @@ test-all:
     - company
     - linux
     - x86
-  image: alpine:3.24
+  image: alpine:3.25
   # Reuse Zig toolchain from build-zig artifact when available (PERF-010)
   needs:
     - job: build-geode-server
