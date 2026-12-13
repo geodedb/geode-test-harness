@@ -1,3 +1,13 @@
+# Repository policy gate (gitlab.devnw.com/platform/ci-catalog, rule R11): commit policy and release-tag
+# workflow. Added by the cutover (ENG-7539); product jobs are added by the project owner.
+include:
+  - component: gitlab.devnw.com/platform/ci-catalog/mr-policy@v1.64.2
+    inputs:
+      image: registry.devnw.com/platform/ci-catalog/signing@sha256:405efbbaeddf74d176b399ac470d574eb92e548b2d5481f0897c50c559df798c
+  - project: platform/ci-catalog
+    file: /workflow.yml
+    ref: v1.64.2
+
 default:
   interruptible: true
   tags:
@@ -38,7 +48,7 @@ variables:
   # Run Python validation on the dedicated Linux Docker workers.
   # The x86 and docker tags keep these container jobs on the matching pool.
   tags:
-    [company, dedicated, linux, x86, docker]
+    [container-build, linux, amd64]
   image: python:3.15-slim
   cache:
     # Key includes the interpreter version: a .venv created under an
@@ -827,12 +837,3 @@ pages:
       - public
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-
-workflow:
-  auto_cancel:
-    on_job_failure: all
-    on_new_commit: interruptible
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
-      when: never
-    - when: always
