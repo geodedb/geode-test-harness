@@ -11,7 +11,7 @@ include:
 default:
   interruptible: true
   tags:
-    [company, linux, x86]
+    [company, linux, amd64]
 stages:
   - lint
   - build
@@ -284,7 +284,7 @@ build-rust:
 build-geode-server:
   stage: integration
   timeout: 90m
-  tags: [company, linux, x86]
+  tags: [company, linux, amd64]
   image: alpine:3.24
   needs:
     - job: build-zig
@@ -360,7 +360,7 @@ test-all:
   tags:
     - company
     - linux
-    - x86
+    - amd64
   image: alpine:3.24
   # Reuse Zig toolchain from build-zig artifact when available (PERF-010)
   needs:
