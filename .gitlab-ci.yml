@@ -133,9 +133,7 @@ test-unit:
 
 lint-security:
   stage: lint
-  tags:
-    - company
-    - linux
+  tags: [container-build, linux, amd64]
   image: python:3.15-slim
   before_script:
     - pip install -q bandit
@@ -165,9 +163,7 @@ lint-security:
 
 .build-template:
   stage: build
-  tags:
-    - company
-    - linux
+  tags: [container-build, linux, amd64]
   allow_failure: true
   artifacts:
     paths:
@@ -294,7 +290,7 @@ build-rust:
 build-geode-server:
   stage: integration
   timeout: 90m
-  tags: [company, linux, amd64]
+  tags: [container-build, linux, amd64]
   image: alpine:3.24
   needs:
     - job: build-zig
@@ -367,10 +363,7 @@ test-all:
   # x86: the job downloads the x86_64 zig toolchain. company + linux alone
   # also matches the arm64 lab runner, where that zig cannot execute
   # ("ELF: not found", as build-zig hit in pipeline 2936331961).
-  tags:
-    - company
-    - linux
-    - amd64
+  tags: [container-build, linux, amd64]
   image: alpine:3.24
   # Reuse Zig toolchain from build-zig artifact when available (PERF-010)
   needs:
@@ -488,9 +481,7 @@ test-all:
   # Preserve issue creation when a newer commit supersedes validation.
   interruptible: false
   stage: triage
-  tags:
-    - company
-    - linux
+  tags: [container-build, linux, amd64]
   image: python:3.15-slim
   before_script:
     # Install glab CLI with version pinning
