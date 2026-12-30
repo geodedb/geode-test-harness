@@ -5,6 +5,7 @@ A cross-language test framework for validating Geode client library implementati
 ## Overview
 
 The test harness:
+
 - Manages a Geode server via Docker
 - Loads YAML test specifications from `specs/`
 - Dispatches tests to language-specific runners
@@ -14,10 +15,12 @@ The test harness:
 ## Prerequisites
 
 ### Required
+
 - **Python 3.9+** - Test harness orchestrator
 - **Docker** - Geode server management
 
 ### Optional (for specific clients)
+
 - **Zig 0.15.1+** - Zig client runner
 - **Go 1.24+** - Go client runner
 - **Rust 1.70+** - Rust client runner
@@ -42,8 +45,9 @@ make docker-stop
 ## Make Targets
 
 ### Docker Management
+
 | Target | Description |
-|--------|-------------|
+| -------- | ------------- |
 | `docker-start` | Start Geode container on port 3141 |
 | `docker-stop` | Stop Geode container |
 | `docker-logs` | View container logs |
@@ -51,8 +55,9 @@ make docker-stop
 | `docker-pull` | Pull latest Geode image |
 
 ### Building
+
 | Target | Description |
-|--------|-------------|
+| -------- | ------------- |
 | `setup` | Full setup: Python venv, deps, build all runners |
 | `build-all` | Build all client runners |
 | `build-zig` | Build Zig runner |
@@ -62,8 +67,9 @@ make docker-stop
 | `build-nodejs` | Setup Node.js runner |
 
 ### Testing
+
 | Target | Description |
-|--------|-------------|
+| -------- | ------------- |
 | `test` | Run basic tests |
 | `test-all` | Run all tests with JSON report |
 | `test-docker` | Start Docker, run tests, stop Docker |
@@ -78,12 +84,19 @@ make docker-stop
 | `test-perf` | Run performance benchmarks |
 
 ### Reports
+
 | Target | Description |
-|--------|-------------|
+| -------- | ------------- |
 | `test-all-html` | Generate HTML report |
 | `test-with-coverage` | Tests + coverage report |
 | `analyze-coverage` | Analyze results JSON |
 | `analyze-perf` | Analyze performance results |
+
+## Qualify search and recovery on a single server
+
+Use the [retrieval suite](runners/search/README.md) for the Lanning
+release check. It runs the pinned Go client over QUIC and gRPC against an
+isolated local Geode build. Choose the entire image ID explicitly.
 
 ## Test Specification Format
 
@@ -144,7 +157,7 @@ cleanup:
 ### Step Types
 
 | Type | Description |
-|------|-------------|
+| ------ | ------------- |
 | `connect` | Establish connection |
 | `disconnect` | Close connection |
 | `begin` | Begin transaction |
@@ -178,7 +191,8 @@ steps:
 1. Create runner file in `runners/` (e.g., `newlang_runner.ext`)
 
 2. Implement CLI interface:
-   ```
+
+   ```text
    --spec <file>       Test specification YAML
    --server <host:port> Server address
    --json              Output JSON format
@@ -186,6 +200,7 @@ steps:
    ```
 
 3. Output JSON format:
+
    ```json
    {
      "summary": {
@@ -221,7 +236,7 @@ steps:
 ### Environment Variables
 
 | Variable | Default | Description |
-|----------|---------|-------------|
+| ---------- | --------- | ------------- |
 | `GEODE_IMAGE` | `geodedb/geode:latest` | Docker image |
 | `GEODE_CONTAINER` | `geode-test-harness` | Container name |
 | `GEODE_HOST` | `127.0.0.1` | Server host |
@@ -242,7 +257,7 @@ python3 run_tests.py --server my-server:3141 --no-manage-server --clients all
 Runners depend on client libraries in sibling directories:
 
 | Client | Location | Module/Package |
-|--------|----------|----------------|
+| -------- | ---------- | ---------------- |
 | Zig | `../geode-client-zig` | geode_client |
 | Go | `../geode-client-go` | geodedb.com/geode |
 | Rust | `../geode-client-rust` | geode-client |
@@ -252,6 +267,7 @@ Runners depend on client libraries in sibling directories:
 ## Troubleshooting
 
 ### Docker Issues
+
 ```bash
 # Check container status
 make docker-status
@@ -264,6 +280,7 @@ make docker-stop && make docker-start
 ```
 
 ### Build Issues
+
 ```bash
 # Clean all artifacts
 make clean
@@ -273,7 +290,9 @@ make build-zig  # or build-go, build-rust, etc.
 ```
 
 ### Client Not Found
+
 Ensure sibling client repositories exist:
+
 ```bash
 ls ../geode-client-{go,python,rust,zig,nodejs}
 ```
@@ -281,6 +300,7 @@ ls ../geode-client-{go,python,rust,zig,nodejs}
 ## CI/CD
 
 The harness includes GitLab CI configuration (`.gitlab-ci.yml`) that:
+
 - Builds all client runners
 - Runs integration tests against Geode Docker service
 - Generates coverage and performance reports

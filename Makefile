@@ -783,3 +783,13 @@ security-check: ## Run bandit security scanner
 
 quality: lint type-check security-check ## Run all quality checks
 	@echo "All quality checks passed!"
+
+# A release exercise, independent of the local sibling checkout used by build-go.
+.PHONY: test-graph-retrieval
+test-graph-retrieval:
+	cd runners/search && GOWORK=off go test -race -count=1 -tags=geodesearch -mod=readonly -timeout=6m -v .
+
+.PHONY: test-graph-fixture
+test-graph-fixture:
+	cd runners/search && GOWORK=off go test -race -mod=readonly -tags=geodesearch -count=1 -run '^TestFixture' .
+	cd runners/search && GOWORK=off go vet -tags=geodesearch -mod=readonly ./...

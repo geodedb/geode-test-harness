@@ -1,7 +1,27 @@
+# Repository policy gate (gitlab.devnw.com/platform/ci-catalog, rule R11): commit policy and release-tag
+# workflow. Added by the cutover (ENG-7539); product jobs are added by the project owner.
+include:
+  - component: gitlab.devnw.com/platform/ci-catalog/go-test@v1.71.0
+    inputs:
+      stage: lint
+      go_version: '1.27.5'
+      tags: [container-build, linux, amd64]
+      cache_key: gha-go
+      cache_lockfile: runners/search/go.sum
+      coverage_report: false
+      goprivate: 'geodedb.com/*,gitlab.devnw.com/*'
+      changes: ['runners/search/**/*', 'Makefile', '.gitlab-ci.yml']
+  - component: gitlab.devnw.com/platform/ci-catalog/mr-policy@v1.71.0
+    inputs:
+      image: registry.devnw.com/platform/ci-catalog/signing@sha256:5a0097d01491c6481908c15e9a9480dda9be306fc844ab7abccc2c8cb270ee71
+  - project: platform/ci-catalog
+    file: /workflow.yml
+    ref: v1.71.0
+
 default:
   interruptible: true
   tags:
-    [company, linux, x86]
+    [company, linux, amd64]
 stages:
   - lint
   - build
@@ -38,7 +58,7 @@ variables:
   # Run Python validation on the dedicated Linux Docker workers.
   # The x86 and docker tags keep these container jobs on the matching pool.
   tags:
-    [company, dedicated, linux, x86, docker]
+    [container-build, linux, amd64]
   image: python:3.15-slim
   cache:
     # Key includes the interpreter version: a .venv created under an
@@ -274,7 +294,7 @@ build-rust:
 build-geode-server:
   stage: integration
   timeout: 90m
-  tags: [company, linux, x86]
+  tags: [company, linux, amd64]
   image: alpine:3.24
   needs:
     - job: build-zig
@@ -350,7 +370,7 @@ test-all:
   tags:
     - company
     - linux
-    - x86
+    - amd64
   image: alpine:3.24
   # Reuse Zig toolchain from build-zig artifact when available (PERF-010)
   needs:
@@ -828,11 +848,10 @@ pages:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-workflow:
-  auto_cancel:
-    on_job_failure: all
-    on_new_commit: interruptible
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
-      when: never
-    - when: always
+# This nested Go module has its own lock file. The live scenario uses
+# an explicitly reviewed local server image on a dedicated test worker.
+go-test:
+  image: golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb
+  script:
+    - make test-graph-fixture
+  artifacts: null
