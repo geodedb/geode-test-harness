@@ -61,3 +61,21 @@ If the engine starts advertising any of them, this suite requires a
 new distributed qualification before its expectations can change.
 A single-server pass gives no evidence for a multi-shard release.
 Separate language bindings and model evaluation need their own runs.
+
+## Qualification on December 30, 2026
+
+[Review the harness](https://gitlab.devnw.com/geode/geode-test-harness/-/merge_requests/1)
+and the exact build inputs before reusing this run.
+
+| Input | Value |
+| --- | --- |
+| Geode source | `71bf1a145b67ef92b008e54f9f72db53498fc2de` |
+| Local image | `sha256:3d80ffbed2eef6baa974b4f10942a9103d95d4da3f5892a8e7f65de766f17e0d` |
+| Go | Linux amd64, 1.27.5, race detector enabled |
+| Client | `geodedb.com/geode v0.2.5` |
+| Module checksum | `h1:38i3SJlflarCxEKC0mjPvyMkB97cdRyNCNIWzpZMH8I=` |
+
+The package passed in 74.836 seconds. Go reported 36 passes, counting
+parent tests and subtests, with no skips. The two transports each
+completed every check above. This image came from a local integration
+build. Run the suite again on the release candidate before promotion.
