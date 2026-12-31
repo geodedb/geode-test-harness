@@ -436,7 +436,8 @@ test-all:
     - cd geodetestlab-cli
     - python3 -m venv .venv
     - . .venv/bin/activate
-    - pip install -q -e .
+    - pip install -q -e ".[quic]"
+    - python -c "from aioquic.asyncio import connect"
     - cd "$CI_PROJECT_DIR"
     - mkdir -p reports
   script:
