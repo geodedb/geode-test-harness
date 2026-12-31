@@ -117,7 +117,9 @@ tests:
       [ "$(pcount)" = 4 ] || fail "$tag: grow to 4"
       out=$(srv_restore); rc=$?
       [ "$rc" = 0 ] || { echo "$out" | tail -8; fail "$tag: restore rc=$rc"; }
-      echo "$out" | grep -q "restored and verified into" || { echo "$out" | tail -8; fail "$tag: no verified-into line"; }
+      # Accept both server generations while requiring explicit verification.
+      echo "$out" | grep -Eq 'restored and verified into |^RESTORE: Restore verified and staged[.]' || { echo "$out" | tail -8; fail "$tag: restore verification was not reported"; }
+      echo "$out" | grep -q "^Server restore completed into a new directory" || fail "$tag: no completion notice"
       dir=$(echo "$out" | sed -n 's/^  Restored into: //p' | head -1)
       case "$dir" in "$X".restored-*) ;; *) echo "$out" | tail; fail "$tag: restored dir '$dir' is not beside $X" ;; esac
       [ -d "$dir" ] || fail "$tag: reported directory does not exist"
@@ -227,7 +229,9 @@ tests:
       [ "$(pcount)" = 4 ] || fail "$tag: grow to 4"
       out=$(srv_restore); rc=$?
       [ "$rc" = 0 ] || { echo "$out" | tail -8; fail "$tag: restore rc=$rc"; }
-      echo "$out" | grep -q "restored and verified into" || { echo "$out" | tail -8; fail "$tag: no verified-into line"; }
+      # Accept both server generations while requiring explicit verification.
+      echo "$out" | grep -Eq 'restored and verified into |^RESTORE: Restore verified and staged[.]' || { echo "$out" | tail -8; fail "$tag: restore verification was not reported"; }
+      echo "$out" | grep -q "^Server restore completed into a new directory" || fail "$tag: no completion notice"
       dir=$(echo "$out" | sed -n 's/^  Restored into: //p' | head -1)
       case "$dir" in "$X".restored-*) ;; *) echo "$out" | tail; fail "$tag: restored dir '$dir' is not beside $X" ;; esac
       [ -d "$dir" ] || fail "$tag: reported directory does not exist"
@@ -339,7 +343,9 @@ tests:
       [ "$(pcount)" = 4 ] || fail "$tag: grow to 4"
       out=$(srv_restore); rc=$?
       [ "$rc" = 0 ] || { echo "$out" | tail -8; fail "$tag: restore rc=$rc"; }
-      echo "$out" | grep -q "restored and verified into" || { echo "$out" | tail -8; fail "$tag: no verified-into line"; }
+      # Accept both server generations while requiring explicit verification.
+      echo "$out" | grep -Eq 'restored and verified into |^RESTORE: Restore verified and staged[.]' || { echo "$out" | tail -8; fail "$tag: restore verification was not reported"; }
+      echo "$out" | grep -q "^Server restore completed into a new directory" || fail "$tag: no completion notice"
       dir=$(echo "$out" | sed -n 's/^  Restored into: //p' | head -1)
       case "$dir" in "$X".restored-*) ;; *) echo "$out" | tail; fail "$tag: restored dir '$dir' is not beside $X" ;; esac
       [ -d "$dir" ] || fail "$tag: reported directory does not exist"
@@ -375,6 +381,9 @@ tests:
     echo "$OUT" | grep -q "BackupMetadataNotFound" || { echo "$OUT" | tail -5; fail "no-backup error not named"; }
     echo "$OUT" | grep -q "was not changed" || fail "no-backup error does not say the data dir was not changed"
     echo "$OUT" | grep -q "Server restore completed" && fail "no-backup restore claimed completion"
+    [ "$(pcount)" = 2 ] || fail "missing backup changed the original data"
+    [ -z "$(ls -A "$W/cwd")" ] || fail "missing backup wrote into the current directory"
+    ls "$W" | grep -q "^X_FAIL[.]restored-" && fail "missing backup left a restore target"
     echo "NO_BACKUP_REFUSED"
     bk --output "$W/f.backup" | grep -q "Backup created successfully" || fail "backup"
     B=$(ls "$X"/backups/full_*.backup | head -1)
