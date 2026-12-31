@@ -15,7 +15,7 @@ The system provides end-to-end testing capabilities for Geode's CLI interface, i
 - **Secret Management**: Secure handling of credentials and API tokens
 - **Rich Reporting**: Detailed JSON reports and structured logging
 
-```
+```text
 spec ──► resolver ──► server ──► runner ──► asserter ──► reporter
 │            │           │          │           └─► JSON summary
 │            │           │          └─► JSONL logs  
@@ -167,7 +167,7 @@ geodetestlab server status [--port 3141]
 ### Run Options
 
 | Option | Description | Default |
-|--------|-------------|---------|
+| -------- | ------------- | --------- |
 | `--llm-provider` | Fuzzing provider: mock, openai, geode-ai | mock |
 | `--model` | LLM model (for openai/geode-ai) | gpt-3.5-turbo |
 | `--max-cases` | Maximum fuzz cases to generate | 0 |
@@ -256,6 +256,23 @@ tests:
 ```
 
 ### Advanced Assertions
+
+Use `stdout_rows` to check a JSON query page. The list fixes the number and
+order of the rows. Each row specifies the columns to compare. Additional
+columns such as time stamps may vary. A missing value fails the check even
+when the expected value is `null`. Use `stdout_rows: []` for an empty page.
+
+```yaml
+expect:
+  exit_code: 0
+  stdout_rows:
+    - sequence: 1
+      change_type: insert
+    - sequence: 2
+      change_type: update
+```
+
+Other checks can be combined with this one.
 
 ```yaml
 expect:

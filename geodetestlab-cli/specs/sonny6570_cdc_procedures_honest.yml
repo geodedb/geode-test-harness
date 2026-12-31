@@ -1,33 +1,11 @@
-# SONNY-6570: CDC procedures answer from the engine or refuse (0A000), Admin only
-#
-# Bug: no write path feeds the CDC engine (change capture is not implemented,
-# SONNY-6572), yet CALL cdc.* answered as if it were: cdc.get_events returned one
-# invented event (seq 1, insert, 2025-10-25T00:00:00Z, {}), get_ordered_events /
-# get_corruption_analysis / get_pending_events / get_flush_metrics /
-# get_telemetry_metrics returned fixed rows, pause / resume / set_guardrail /
-# configure_* / set_retention_policy / cleanup_expired_events changed nothing and
-# reported success, cdc.start/stop/reset_guardrails answered success with CDC not
-# enabled, and a readwrite or readonly user could read cdc.status() and run
-# cdc.enable() / cdc.disable().
-#
-# Fixed behaviour:
-#   * every procedure that cannot answer truthfully fails with SQLSTATE 0A000
-#     whose message names the procedure and "SONNY-6572"
-#   * cdc.start() / cdc.stop() / cdc.reset_guardrails() with CDC not enabled
-#     fail 55000
-#   * the honest procedures answer the engine's state: cdc.status() reports
-#     enabled=false / streaming=false / event_count=0 before enable, enabled=true
-#     after, and drops the old last_checkpoint column
-#   * every cdc.* procedure is Admin only (42501 for readwrite / readonly)
-#   * writes performed with CDC enabled are NOT captured, so cdc.status keeps
-#     event_count 0 (the honest answer; nothing invents events)
-#
-# What this spec proves: real server, real users over the QUIC wire; no fixed
-# invented rows can appear because every refusal is asserted by SQLSTATE.
+# SONNY-6570 and SONNY-7111. Control and diagnostics require Admin.
+# An unsupported procedure must identify itself and report 0A000.
+# Change capture is available. Reading the stream before enable reports
+# 55000. Once enabled, assert the real write sequence and event count.
 
 version: '1.0'
-name: SONNY-6570 CDC procedures answer truthfully or refuse, Admin only
-description: cdc.* procedures that cannot answer truthfully fail 0A000 naming SONNY-6572, start/stop/reset need CDC enabled (55000), and all are Admin only (SONNY-6570)
+name: SONNY-6570 CDC control, diagnostics and capture
+description: Check the state, changes and refusals reported by the running engine
 cli:
   binary: ./zig-out/bin/geode
   server:
@@ -124,8 +102,8 @@ tests:
   tags:
   - cdc
   - sonny6570
-- name: s6570-get_events-refused
-  description: CALL cdc.get_events() fails 0A000 naming the procedure and SONNY-6572 instead of inventing an answer
+- name: s6570-get-events-before-enable
+  description: Event reads require an enabled stream
   args:
   - query
   - '-'
@@ -133,9 +111,8 @@ tests:
   expect:
     exit_code: 1
     stdout_contains:
-    - '"status_class":"0A000"'
-    - cdc.get_events
-    - SONNY-6572
+    - '"status_class":"55000"'
+    - CDC is not enabled
     stdout_not_contains:
     - '"status_class":"00000"'
   tags:
@@ -587,8 +564,8 @@ tests:
   tags:
   - cdc
   - sonny6570
-- name: s6570-writes-are-not-captured
-  description: 'Writes are not captured (honest: event_count stays 0, nothing is invented)'
+- name: s6570-count-captured-writes
+  description: The insert and update each produce an event
   args:
   - query
   - '-'
@@ -597,25 +574,30 @@ tests:
     exit_code: 0
     stdout_contains:
     - '"status_class":"00000"'
-    - '"event_count":0'
+    stdout_rows:
+    - enabled: true
+      event_count: 2
   tags:
   - cdc
   - sonny6570
   - key-assertion
-- name: s6570-get_events-still-refused-when-enabled
-  description: With CDC enabled cdc.get_events() still refuses 0A000 rather than returning the fabricated event
+- name: s6570-read-captured-writes
+  description: Only the two changes after enable appear in the stream
   args:
   - query
   - '-'
   stdin: CALL cdc.get_events()
   expect:
-    exit_code: 1
+    exit_code: 0
     stdout_contains:
-    - '"status_class":"0A000"'
-    - SONNY-6572
-    stdout_not_contains:
-    - '2025-10-25'
     - '"status_class":"00000"'
+    stdout_rows:
+    - sequence: 1
+      entity_type: node
+      change_type: insert
+    - sequence: 2
+      entity_type: node
+      change_type: update
   tags:
   - cdc
   - sonny6570

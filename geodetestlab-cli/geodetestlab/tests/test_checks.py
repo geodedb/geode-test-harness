@@ -162,3 +162,43 @@ class TestCombined:
             }
         )
         assert not check_expectations(tc, output="nothing", error="", exit_code=0)
+
+
+class TestStdoutRows:
+    """The CLI uses an ordered list of row objects with typed JSON values."""
+
+    def test_exact_count_and_projection(self) -> None:
+        tc = _case({"stdout_rows": [{"sequence": 1, "entity_type": "node"}, {"sequence": 2}]})
+        first = '{"sequence":1,"entity_type":"node","entity_id":17}'
+        second = '{"sequence":2,"entity_type":"node"}'
+        assert check_expectations(tc, '{"rows":[' + first + "," + second + "]}", "", 0)
+        for rows in [second + "," + first, first, first + "," + second + "," + second]:
+            assert not check_expectations(tc, '{"rows":[' + rows + "]}", "", 0)
+
+    def test_values_types_and_missing_columns(self) -> None:
+        tc = _case({"stdout_rows": [{"sequence": 1, "active": False, "value": None}]})
+        assert check_expectations(tc, '{"rows":[{"sequence":1,"active":false,"value":null}]}', "", 0)
+        for row in [
+            '{"sequence":true,"active":false,"value":null}',
+            '{"sequence":1,"active":0,"value":null}',
+            '{"sequence":"1","active":false,"value":null}',
+            '{"sequence":1,"active":false}',
+            '{"sequence":0,"active":false,"value":null}',
+            "null",
+        ]:
+            assert not check_expectations(tc, '{"rows":[' + row + "]}", "", 0)
+
+    def test_empty_page_and_malformed_document(self) -> None:
+        tc = _case({"stdout_rows": []})
+        assert check_expectations(tc, '{"rows":[]}', "", 0)
+        for doc in ("", "no rows", "{}", "null", "[]", '{"rows":"[]"}', '{"rows":[{}]}'):
+            assert not check_expectations(tc, doc, "", 0)
+
+    def test_malformed_expectation(self) -> None:
+        for invalid in [None, {}, [None], [{}], [{"sequence": [1, 2]}]]:
+            try:
+                _case({"stdout_rows": invalid})
+            except ValueError as exc:
+                assert "stdout_rows" in str(exc)
+            else:
+                raise AssertionError("a malformed row expectation was ignored")

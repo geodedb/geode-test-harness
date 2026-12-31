@@ -6,6 +6,7 @@ expected values defined in test specifications.
 
 from __future__ import annotations
 
+import json
 import re
 
 import httpx
@@ -175,6 +176,27 @@ def _check_stderr_not_contains(expected: ExpectedResult, error: str) -> bool:
     return True
 
 
+def _check_stdout_rows(expected: ExpectedResult, output: str) -> bool:
+    """Compare every row in order, projecting only the specified columns."""
+    if expected.stdout_rows is None:
+        return True
+    try:
+        doc = json.loads(output)
+    except json.JSONDecodeError:
+        return False
+    rows = doc.get("rows") if isinstance(doc, dict) else None
+    if not isinstance(rows, list) or len(rows) != len(expected.stdout_rows):
+        return False
+    for row, required in zip(rows, expected.stdout_rows, strict=True):
+        if not isinstance(row, dict):
+            return False
+        for key, value in required.items():
+            # An absent column cannot satisfy null. Python also equates True with 1.
+            if key not in row or type(row[key]) is not type(value) or row[key] != value:
+                return False
+    return True
+
+
 def _check_stdout_regex(expected: ExpectedResult, output: str, error: str) -> bool:
     if expected.stdout_regex:
         for pattern in expected.stdout_regex:
@@ -238,6 +260,8 @@ def check_expectations(
     if not _check_stdout_not_contains(expected, output):
         return False
     if not _check_stderr_not_contains(expected, error):
+        return False
+    if not _check_stdout_rows(expected, output):
         return False
     if not _check_stdout_regex(expected, output, error):
         return False

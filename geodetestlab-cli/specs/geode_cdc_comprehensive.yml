@@ -124,30 +124,65 @@ tests:
   - cdc
   - diagnostics
   - export
+# The setup graph predates capture. DETACH DELETE removes Bob's edge
+# before the node. The final relationship is a separate event.
 - name: cdc-diagnostics-json-payload
-  description: Test CDC diagnostics JSON payload structure
+  description: Capture every change since enable in commit order
   args:
   - query
-  - CALL cdc.get_events(0, 10) YIELD seq_id, event_type, operation, timestamp, payload RETURN seq_id, event_type, operation ORDER BY seq_id LIMIT 5
+  - CALL cdc.get_events()
   expect:
-    exit_code: 1
+    exit_code: 0
     stdout_contains:
-    - '"status_class":"0A000"'
-    - is not implemented
+    - '"status_class":"00000"'
+    stdout_rows:
+    - sequence: 1
+      entity_type: node
+      change_type: insert
+    - sequence: 2
+      entity_type: node
+      change_type: update
+    - sequence: 3
+      entity_type: edge
+      change_type: delete
+    - sequence: 4
+      entity_type: node
+      change_type: delete
+    - sequence: 5
+      entity_type: edge
+      change_type: insert
   tags:
   - cdc
   - diagnostics
   - json
 - name: cdc-diagnostics-monotonic-sequence
-  description: Test CDC sequence ID monotonicity
+  description: Resume inclusively without repeating the first event
   args:
   - query
-  - CALL cdc.get_events(0, 100) YIELD seq_id RETURN min(seq_id) AS min_seq, max(seq_id) AS max_seq, count(*) AS total_events
+  - CALL cdc.get_events(2)
   expect:
-    exit_code: 1
+    exit_code: 0
     stdout_contains:
-    - '"status_class":"0A000"'
-    - is not implemented
+    - '"status_class":"00000"'
+    stdout_rows:
+    - sequence: 2
+    - sequence: 3
+    - sequence: 4
+    - sequence: 5
+  tags:
+  - cdc
+  - diagnostics
+  - sequence
+- name: cdc-diagnostics-caught-up
+  description: The sequence after the last change returns an empty page
+  args:
+  - query
+  - CALL cdc.get_events(6)
+  expect:
+    exit_code: 0
+    stdout_contains:
+    - '"status_class":"00000"'
+    stdout_rows: []
   tags:
   - cdc
   - diagnostics
@@ -161,7 +196,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.set_guardrail()
+    - SONNY-6572
   tags:
   - cdc
   - guardrail
@@ -175,7 +211,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.set_guardrail()
+    - SONNY-6572
   tags:
   - cdc
   - guardrail
@@ -241,7 +278,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.pause()
+    - SONNY-6572
   tags:
   - cdc
   - control
@@ -255,7 +293,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.resume()
+    - SONNY-6572
   tags:
   - cdc
   - control
@@ -269,7 +308,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.get_watermark()
+    - SONNY-6572
   tags:
   - cdc
   - backpressure
@@ -283,7 +323,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.get_pending_events()
+    - SONNY-6572
   tags:
   - cdc
   - backpressure
@@ -297,7 +338,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.configure_adaptive_flush()
+    - SONNY-6572
   tags:
   - cdc
   - adaptive
@@ -311,7 +353,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.get_flush_metrics()
+    - SONNY-6572
   tags:
   - cdc
   - adaptive
@@ -325,7 +368,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.get_malformed_records()
+    - SONNY-6572
   tags:
   - cdc
   - malformed
@@ -339,7 +383,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.get_corruption_analysis()
+    - SONNY-6572
   tags:
   - cdc
   - malformed
@@ -353,7 +398,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.get_ordered_events()
+    - SONNY-6572
   tags:
   - cdc
   - stream
@@ -367,7 +413,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.check_duplicates()
+    - SONNY-6572
   tags:
   - cdc
   - stream
@@ -413,7 +460,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.set_retention_policy()
+    - SONNY-6572
   tags:
   - cdc
   - retention
@@ -427,7 +475,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.cleanup_expired_events()
+    - SONNY-6572
   tags:
   - cdc
   - retention
@@ -441,7 +490,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.get_telemetry_metrics()
+    - SONNY-6572
   tags:
   - cdc
   - telemetry
@@ -455,7 +505,8 @@ tests:
     exit_code: 1
     stdout_contains:
     - '"status_class":"0A000"'
-    - is not implemented
+    - CALL cdc.get_performance_alerts()
+    - SONNY-6572
   tags:
   - cdc
   - telemetry

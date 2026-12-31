@@ -216,6 +216,7 @@ class ExpectedResult:
     stderr_not_contains: list[str] | None = None
     stdout_regex: list[str] | None = None
     stderr_regex: list[str] | None = None
+    stdout_rows: list[dict[str, Any]] | None = None
     stdout_exact: str | None = None  # Exact stdout match (stripped)
     stderr_exact: str | None = None  # Exact stderr match (stripped)
 
@@ -234,6 +235,23 @@ class ExpectedResult:
             if isinstance(value, list):
                 return value
             return [value]
+
+        rows = data.get("stdout_rows")
+        if "stdout_rows" in data and (
+            not isinstance(rows, list)
+            or any(
+                not isinstance(row, dict)
+                or not row
+                or any(
+                    not isinstance(key, str)
+                    or not key
+                    or (value is not None and not isinstance(value, (str, int, float, bool)))
+                    for key, value in row.items()
+                )
+                for row in rows
+            )
+        ):
+            raise ValueError("stdout_rows requires a list of non-empty mappings from column names to JSON scalars")
 
         # Support "contains" as shorthand for "stdout_contains"
         stdout_contains = normalize_list(data.get("stdout_contains")) or normalize_list(data.get("contains"))
@@ -262,6 +280,7 @@ class ExpectedResult:
             stderr_not_contains=normalize_list(data.get("stderr_not_contains")),
             stdout_regex=stdout_regex,
             stderr_regex=normalize_list(data.get("stderr_regex")),
+            stdout_rows=rows,
             stdout_exact=data.get("stdout_exact"),
             stderr_exact=data.get("stderr_exact"),
         )

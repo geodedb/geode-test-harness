@@ -115,6 +115,8 @@ def _summarize_expected(test_case: TestCase) -> str:
     ):
         if val:
             parts.append(f"{label}: {val}")
+    if exp.stdout_rows is not None:
+        parts.append(f"stdout_rows: {len(exp.stdout_rows)} ordered rows")
     if exp.stdout_exact is not None:
         parts.append(f"stdout_exact: {exp.stdout_exact!r}")
     if exp.result_contains:
@@ -136,7 +138,12 @@ def _is_transient_failure(result: TestResult, test_case: TestCase) -> bool:
     if output_blank:
         exp = test_case.expected
         expects_content = (
-            exp.stdout_contains or exp.result_contains or exp.stdout_exact or exp.stdout_regex or test_case.query
+            exp.stdout_contains
+            or exp.result_contains
+            or exp.stdout_exact
+            or exp.stdout_regex
+            or exp.stdout_rows is not None
+            or test_case.query
         )
         if expects_content:
             return True
