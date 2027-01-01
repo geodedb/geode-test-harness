@@ -195,7 +195,8 @@ class TestStdoutRows:
             assert not check_expectations(tc, doc, "", 0)
 
     def test_malformed_expectation(self) -> None:
-        for invalid in [None, {}, [None], [{}], [{"sequence": [1, 2]}]]:
+        invalid_cases: list[object] = [None, {}, [None], [{}], [{"sequence": [1, 2]}]]
+        for invalid in invalid_cases:
             try:
                 _case({"stdout_rows": invalid})
             except ValueError as exc:
