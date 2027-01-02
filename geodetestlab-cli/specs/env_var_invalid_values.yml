@@ -6,9 +6,9 @@ description: |
   connection strings. `environment_variables_basic.yml` is positive-only
   (GQL string-substitution smoke tests, not real env-var validation).
   This spec probes the REAL, observable behavior for four cases and pins
-  it honestly — most invalid numeric env values fall back to defaults
-  silently (established precedent: `config_buffer_pool_pages.yml` /
-  GEODE_BUFFER_POOL_PAGES=garbage boots-with-default), while malformed
+  it honestly — a malformed numeric env value stops the startup (exit 2,
+  geode 08c3f2ada; the 2026-07-10 probe notes below describe the older silent
+  fallback), and malformed
   client-facing input (a bad --server/--dsn address string) is rejected
   cleanly and immediately.
 
@@ -241,132 +241,37 @@ tests:
   tags: [env, dsn, negative, invalid-port, key-assertion]
 
 # ---------------------------------------------------------------------------
-# 2. invalid-numeric-env (negative). GEODE_AUTH_RATE_LOCKOUT_SECS=xyz on a
-#    scratch server. Probed: readEnvU64's parse failure silently leaves
-#    the guard un-taken, defaulting to 60s — same silent-fallback shape
-#    established by GEODE_BUFFER_POOL_PAGES=garbage in
-#    config_buffer_pool_pages.yml. Asserts boots + serves + no crash.
+# 2. invalid-numeric-env (negative). A malformed number in the environment
+#    stops the startup of a scratch server.
 # ---------------------------------------------------------------------------
 
 - name: p27_invalid-numeric-env
   description: |
-    Negative -> documented fallback. Starts a scratch server with
-    GEODE_AUTH_RATE_LOCKOUT_SECS=xyz (non-numeric). Probed contract:
-    readEnvU64 (auth_rate_limiter.zig) returns null on parse failure, so
-    the `if (readEnvU64(...)) |secs|` guard never fires and the default
-    60s lockout window is used silently — no startup config-validation
-    gate rejects this value. Asserted here as SCRATCH_SERVER_READY plus a
-    successful query, with NO panic/segfault/crash marker in the captured
-    server log (the bug-rule tripwire).
+    Negative. GEODE_AUTH_RATE_LOCKOUT_SECS=xyz stops the startup with exit 2 and
+    names the variable (geode 08c3f2ada). It used to leave the 60s default
+    unsaid. It must be a refusal, not a crash, and nothing is written to the
+    data dir.
   type: bash
   timeout_ms: 60000
   command: |
     set -u
     unset GEODE_DATA_DIR
-    PORT=65001
-    PIDFILE=/tmp/p27_numeric_scratch.pid
-    DIRFILE=/tmp/p27_numeric_scratch.dir
-    PW="${GEODE_ADMIN_PASSWORD:-Geode Test Admin Passphrase}"
-    BIN="${GEODE_BINARY:-geode}"
-
-    if [ -f "$PIDFILE" ]; then
-      OLDPID=$(cat "$PIDFILE" 2>/dev/null || echo "")
-      if [ -n "$OLDPID" ] && kill -0 "$OLDPID" 2>/dev/null; then
-        kill "$OLDPID" 2>/dev/null || true
-        sleep 1
-        kill -9 "$OLDPID" 2>/dev/null || true
-      fi
-      rm -f "$PIDFILE"
-    fi
-    pkill -f "geode serve.*127.0.0.1:${PORT}\$" 2>/dev/null || true
-    if [ -f "$DIRFILE" ]; then
-      OLDDIR=$(cat "$DIRFILE" 2>/dev/null || echo "")
-      case "$OLDDIR" in /tmp/p27_numeric.*) rm -rf "$OLDDIR" ;; esac
-      rm -f "$DIRFILE"
-    fi
-    sleep 0.3
-
-    if ss -tuln 2>/dev/null | awk '{print $5}' | grep -qE "[:.]${PORT}\$"; then
-      echo "PORT_${PORT}_OCCUPIED_BY_FOREIGN_PROCESS"
-      ss -tulpn 2>/dev/null | awk -v p=":${PORT}" '$5 ~ p"\$"' || true
-      exit 1
-    fi
-
-    WORKDIR=$(mktemp -d /tmp/p27_numeric.XXXXXX)
-    echo "$WORKDIR" > "$DIRFILE"
-
-    SERVER_TLS_ARGS=""
-    if [ -n "${GEODE_TEST_CA_CERT:-}" ] && [ -f "${GEODE_TEST_CA_CERT}" ]; then
-      CERT_DIR=$(dirname "${GEODE_TEST_CA_CERT}")
-      if [ -f "${CERT_DIR}/leaf.crt" ] && [ -f "${CERT_DIR}/leaf.key" ]; then
-        SERVER_TLS_ARGS="--cert ${CERT_DIR}/leaf.crt --key ${CERT_DIR}/leaf.key"
-      fi
-    fi
-
-    GEODE_ALLOW_NO_AUTH=1 GEODE_DISABLE_AUDIT=1 GEODE_ADMIN_PASSWORD="$PW" GEODE_AUTH_RATE_LOCKOUT_SECS=xyz \
-      nohup "$BIN" serve --data-dir "$WORKDIR/data" --log-level info --listen "127.0.0.1:${PORT}" \
-      ${SERVER_TLS_ARGS} \
-      > "$WORKDIR/server.log" 2>&1 < /dev/null &
-    SPID=$!
-    echo "$SPID" > "$PIDFILE"
-
-    READY=0
-    for i in $(seq 1 100); do
-      if timeout 5 "$BIN" query "RETURN 1 AS x" --server "127.0.0.1:${PORT}" ${GEODE_CLIENT_TLS} -U geode -P "$PW" >/dev/null 2>&1; then
-        READY=1
-        break
-      fi
-      sleep 0.3
-    done
-    if [ "$READY" -ne 1 ]; then
-      echo "SCRATCH_SERVER_TIMEOUT"
-      cat "$WORKDIR/server.log"
-      kill -9 "$SPID" 2>/dev/null || true
-      rm -f "$PIDFILE"
-      case "$WORKDIR" in /tmp/p27_numeric.*) rm -rf "$WORKDIR" ;; esac
-      rm -f "$DIRFILE"
-      exit 1
-    fi
-    echo "SCRATCH_SERVER_READY"
-
-    QUERY_OK=1
-    timeout 10 "$BIN" query "RETURN 1 AS x" --server "127.0.0.1:${PORT}" ${GEODE_CLIENT_TLS} -U geode -P "$PW" >/dev/null 2>&1 || QUERY_OK=0
-    if [ "$QUERY_OK" -eq 1 ]; then
-      echo "INVALID_NUMERIC_ENV_FALLBACK_SERVED_OK"
-    else
-      echo "INVALID_NUMERIC_ENV_QUERY_FAILED"
-    fi
-
-    kill -TERM "$SPID" 2>/dev/null || true
-    for i in $(seq 1 100); do
-      kill -0 "$SPID" 2>/dev/null || break
-      sleep 0.1
-    done
-    kill -9 "$SPID" 2>/dev/null || true
-
-    if grep -qiE "panic|segmentation fault|segfault|SIGSEGV|SIGABRT|unhandled error|stack trace" "$WORKDIR/server.log"; then
-      echo "CRASH_SIGNATURE_DETECTED_IN_LOG"
-      cat "$WORKDIR/server.log"
-    else
-      echo "NO_CRASH_SIGNATURE"
-    fi
-
-    rm -f "$PIDFILE"
-    case "$WORKDIR" in /tmp/p27_numeric.*) rm -rf "$WORKDIR" ;; esac
-    rm -f "$DIRFILE"
-
-    [ "$READY" -eq 1 ] && [ "$QUERY_OK" -eq 1 ]
+    D=$(mktemp -d /tmp/p27_numeric.XXXXXX)
+    trap 'rm -rf "$D"' EXIT
+    PORT=$(python3 -c 'import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
+    GEODE_ALLOW_NO_AUTH=1 GEODE_DISABLE_AUDIT=1 GEODE_AUTH_RATE_LOCKOUT_SECS=xyz \
+      timeout 30 "${GEODE_BINARY:-geode}" serve --data-dir "$D/data" --listen "127.0.0.1:${PORT}" > "$D/server.log" 2>&1 < /dev/null
+    rc=$?
+    echo "server exit code ${rc}"
+    grep -q GEODE_AUTH_RATE_LOCKOUT_SECS "$D/server.log" || { echo "refusal does not name the variable"; tail -5 "$D/server.log"; exit 1; }
+    if grep -qiE "panic|segmentation fault|segfault|SIGSEGV|SIGABRT|stack trace" "$D/server.log"; then echo CRASH; tail -20 "$D/server.log"; exit 1; fi
+    [ "${rc}" = 2 ] || exit 1
+    [ -z "$(ls -A "$D/data" 2>/dev/null)" ] || { echo "data dir was written"; ls -A "$D/data"; exit 1; }
+    echo INVALID_NUMERIC_ENV_REFUSED
   expected:
     exit_code: 0
     stdout_contains:
-    - SCRATCH_SERVER_READY
-    - INVALID_NUMERIC_ENV_FALLBACK_SERVED_OK
-    - NO_CRASH_SIGNATURE
-    stdout_not_contains:
-    - SCRATCH_SERVER_TIMEOUT
-    - PORT_65001_OCCUPIED_BY_FOREIGN_PROCESS
-    - INVALID_NUMERIC_ENV_QUERY_FAILED
-    - CRASH_SIGNATURE_DETECTED_IN_LOG
+    - INVALID_NUMERIC_ENV_REFUSED
   tags: [env, negative, invalid-numeric, auth-rate-limiter]
 
 # ---------------------------------------------------------------------------

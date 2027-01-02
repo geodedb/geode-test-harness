@@ -15,8 +15,9 @@ description: |
     * a port alone binds the --listen (QUIC) address, or 0.0.0.0 with no QUIC
       listener (QUIC's own port-only default);
     * the startup banner names the address and port bound;
-    * an address grpc-zig cannot bind (IPv6, host name) or a bad port is refused
-      at startup (exit 2), naming --listen-grpc, and nothing listens.
+    * a bracketed IPv6 address is the address bound (SONNY-6477);
+    * a name that does not resolve or a bad port is refused at startup (exit 2),
+      naming --listen-grpc, and nothing listens.
 
   The server is managed by the spec (server.enabled: false) because the point is
   the flags it is started with. Ports are allocated at run time.
@@ -191,8 +192,38 @@ tests:
     stdout_not_contains: [server_died]
   tags: [grpc, bind, sonny-1336, regression]
 
+- name: explicit-ipv6-address-is-the-address-bound
+  description: --listen-grpc [::1]:P listens on ::1 only, not on IPv4 and not on a wildcard
+  type: bash
+  timeout_ms: 120000
+  command: |
+    set -u
+    python3 -c 'import socket;s=socket.socket(socket.AF_INET6);s.bind(("::1",0))' 2>/dev/null || { echo ipv6_unavailable_IPV6_BOUND_OK; exit 0; }
+    export GEODE_ADMIN_PASSWORD="${GEODE_ADMIN_PASSWORD:-Geode Test Admin Passphrase}"
+    D=$(mktemp -d)
+    PID=""
+    trap '[ -n "$PID" ] && kill -9 "$PID" 2>/dev/null; rm -rf "$D"' EXIT
+    GP=$(python3 -c "import socket;t=socket.socket(socket.AF_INET6);t.bind(('::1',0));print(t.getsockname()[1])")
+    QP=$(python3 -c "import socket;t=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);t.bind(('127.0.0.1',0));print(t.getsockname()[1])")
+    "${GEODE_BINARY:-geode}" serve --data-dir "$D/data" --log-level info --listen "127.0.0.1:$QP" --listen-grpc "[::1]:$GP" > "$D/log" 2>&1 &
+    PID=$!
+    BOUND=""
+    for i in $(seq 1 100); do
+      BOUND=$(ss -H -ltn "sport = :$GP" | awk '{print $4}')
+      [ -n "$BOUND" ] && break
+      kill -0 "$PID" 2>/dev/null || break
+      sleep 0.3
+    done
+    [ "$BOUND" = "[::1]:$GP" ] || { echo "IPV6_BOUND_BAD '$BOUND'"; tail -n 8 "$D/log"; exit 1; }
+    echo IPV6_BOUND_OK
+  expect:
+    exit_code: 0
+    stdout_contains:
+    - IPV6_BOUND_OK
+  tags: [grpc, bind, sonny-1336, regression]
+
 - name: unbindable-address-or-bad-port-is-refused-at-startup
-  description: IPv6, a host name, a non-numeric port and an out-of-range port exit 2 naming --listen-grpc, and nothing listens
+  description: An unresolvable host name, a non-numeric port and an out-of-range port exit 2 naming --listen-grpc, and nothing listens
   type: bash
   timeout_ms: 240000
   command: |
@@ -201,7 +232,7 @@ tests:
     export GEODE_ADMIN_PASSWORD="${GEODE_ADMIN_PASSWORD:-Geode Test Admin Passphrase}"
     GP=$(python3 -c "import socket;t=socket.socket();t.bind(('127.0.0.1',0));print(t.getsockname()[1])")
     FAIL=0
-    for ARG in "[::1]:$GP" "grpc.example.invalid:$GP" "127.0.0.1:${GP}x" "127.0.0.1:70000"; do
+    for ARG in "grpc.example.invalid:$GP" "127.0.0.1:${GP}x" "127.0.0.1:70000"; do
       D=$(mktemp -d)
       timeout 60 "$BIN" serve --data-dir "$D/data" --log-level info --listen-grpc "$ARG" > "$D/log" 2>&1
       RC=$?
@@ -222,7 +253,6 @@ tests:
   expect:
     exit_code: 0
     stdout_contains:
-    - 'REFUSED_OK [::1]:'
     - 'REFUSED_OK grpc.example.invalid:'
     - REFUSED_OK 127.0.0.1:70000
     stdout_not_contains: [REFUSED_BAD]

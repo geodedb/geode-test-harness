@@ -79,10 +79,13 @@ tests:
   - fuzz
   - performance
 - name: nested-function-calls
-  description: Test deeply nested function calls
+  description: |
+    Test deeply nested function calls. The argument of exp stays under 50: above
+    about 73 the result is out of geode's numeric range (22003), which made this
+    fail on some runs.
   args:
   - query
-  - "RETURN\n  abs(sqrt(pow(sin(cos(tan(log(exp(ceil(floor(round(random() * 100)))))))), 2))) AS complex_calc,\n  substring(upper(lower(trim(replace('  hello world  ', 'world', 'geode')))), 0, 10) AS string_ops\n"
+  - "RETURN\n  abs(sqrt(pow(sin(cos(tan(log(exp(ceil(floor(round(random() * 50)))))))), 2))) AS complex_calc,\n  substring(upper(lower(trim(replace('  hello world  ', 'world', 'geode')))), 0, 10) AS string_ops\n"
   expect:
     exit_code: 0
     geode_query:

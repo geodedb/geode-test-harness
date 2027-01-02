@@ -7,7 +7,7 @@ description: |
       --server [::1]:PORT` could never connect;
     * a port-only `--listen-grpc <port>` bound 0.0.0.0 while QUIC listened on
       the IPv6 loopback, i.e. a wider listener than the one the operator chose;
-      it is now refused.
+      since SONNY-6477 a port alone shares the QUIC host.
 
   Black-box proof on hand-rolled scratch servers (a fresh mktemp data dir, a
   throw-away CA and a leaf certificate valid for ::1 and 127.0.0.1):
@@ -15,8 +15,8 @@ description: |
        [::1]:P --ca-cert CA "RETURN 1 AS x"` returns x = 1 over the IPv6
        loopback (verified TLS);
     2. `geode serve --listen [::1]:P --listen-grpc P2` (port-only gRPC next to
-       an IPv6 QUIC listener) refuses to start with a non-zero exit instead of
-       silently listening on 0.0.0.0:P2, and nothing is left bound on P2.
+       an IPv6 QUIC listener) starts with gRPC on [::1]:P2 only, never on
+       0.0.0.0:P2 or [::]:P2.
   Skips with a message (exit 0, "ipv6_unavailable") on a host with no IPv6
   loopback.
 
@@ -79,7 +79,7 @@ tests:
     - ipv6_query_ok
   tags: [transport, ipv6, sonny-6494]
 
-- name: port_only_grpc_next_to_ipv6_quic_is_refused
+- name: port_only_grpc_next_to_ipv6_quic_stays_on_ipv6_loopback
   type: bash
   timeout_ms: 120000
   command: |
@@ -96,17 +96,17 @@ tests:
     mkdir -p "${D}/data"
     "${GEODE_BINARY}" serve --listen "[::1]:${PORT}" --listen-grpc "${GPORT}" --data-dir "${D}/data" --cert "${D}/leaf.crt" --key "${D}/leaf.key" --log-level warn > "${D}/server.log" 2>&1 &
     PID=$!
-    for i in $(seq 1 40); do kill -0 "${PID}" 2>/dev/null || break; sleep 0.5; done
-    if kill -0 "${PID}" 2>/dev/null; then echo "server is still running: it must refuse the widening gRPC bind"; tail -5 "${D}/server.log"; exit 1; fi
-    wait "${PID}"; rc=$?
-    PID=""
-    echo "server exit code ${rc}"
-    [ "${rc}" != 0 ] || { echo "exit code 0"; exit 1; }
-    python3 -c 'import socket,sys; s=socket.socket(); s.settimeout(2); sys.exit(0 if s.connect_ex(("127.0.0.1",int(sys.argv[1]))) != 0 else 1)' "${GPORT}" || { echo "gRPC port is listening"; exit 1; }
-    grep -q "gRPC listener binds IPv4 only" "${D}/server.log" || { echo "refusal does not say why: $(tail -3 ${D}/server.log | cut -c1-300)"; exit 1; }
-    echo widening_grpc_refused_ok
+    # A port alone shares the QUIC host (SONNY-6477): gRPC must listen on ::1
+    # and nowhere wider.
+    up() { python3 -c 'import socket,sys; s=socket.socket(socket.AF_INET6 if ":" in sys.argv[1] else socket.AF_INET); s.settimeout(2); sys.exit(0 if s.connect_ex((sys.argv[1],int(sys.argv[2])))==0 else 1)' "$1" "${GPORT}"; }
+    for i in $(seq 1 80); do up ::1 && break; kill -0 "${PID}" 2>/dev/null || break; sleep 0.5; done
+    up ::1 || { echo "gRPC is not listening on ::1: $(tail -3 ${D}/server.log | cut -c1-300)"; exit 1; }
+    up 127.0.0.1 && { echo "gRPC is reachable over IPv4"; exit 1; }
+    BOUND=$(ss -H -ltn "sport = :${GPORT}" | awk '{print $4}')
+    [ "${BOUND}" = "[::1]:${GPORT}" ] || { echo "gRPC bound wider than ::1: ${BOUND}"; exit 1; }
+    echo port_only_grpc_loopback_ok
   expect:
     exit_code: 0
     stdout_contains:
-    - widening_grpc_refused_ok
+    - port_only_grpc_loopback_ok
   tags: [transport, ipv6, grpc, sonny-6494]

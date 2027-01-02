@@ -61,6 +61,19 @@ tests:
   expected:
     exit_code: 0
 
+- name: record-wals-before-target-graph
+  description: Remember the WAL files that exist before the target graph, so that the damage step can pick the target's.
+  type: bash
+  command: |
+    set -e
+    : "${GEODE_DATA_DIR:?}"
+    find "${GEODE_DATA_DIR}" -path '*/wal/graph.wal' > "${GEODE_DATA_DIR}/.wals_before_target"
+    echo RECORDED
+  expected:
+    exit_code: 0
+    stdout_contains:
+    - RECORDED
+
 - name: create-target-graph
   query: CREATE GRAPH w6642
   expected:
@@ -94,7 +107,7 @@ tests:
     - '"c":192'
 
 - name: sigkill-damage-middle-record-restart
-  description: SIGKILL, then flip one payload byte of the middle record of the longest graph.wal under the data dir, then restart on it.
+  description: SIGKILL, then flip one payload byte of the middle record of the longest graph.wal of the target graph, then restart on it.
   type: bash
   command: |
     set -e
@@ -104,9 +117,15 @@ tests:
     python3 - <<'PY'
     import os, struct, sys, glob
     d = os.environ["GEODE_DATA_DIR"]
+    before = set(open(os.path.join(d, ".wals_before_target")).read().split("\n"))
     best, best_recs = None, []
     for path in glob.glob(os.path.join(d, "**", "wal", "graph.wal"), recursive=True):
         data = open(path, "rb").read()
+        # Only a log that CREATE GRAPH w6642 added: the auth graph
+        # (__geode_security) can hold more records, and damaging it makes
+        # geode refuse to start.
+        if path in before:
+            continue
         recs, off = [], 0
         while off + 16 <= len(data):
             lsn = struct.unpack_from("<Q", data, off)[0]

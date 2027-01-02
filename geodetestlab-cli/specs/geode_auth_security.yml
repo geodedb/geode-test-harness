@@ -273,7 +273,7 @@ tests:
     predicate grammar (current_user() = '<literal>', ...), which every policy
     must compile to since geode b5130bf4. The old condition,
     owner = current_user(), compares a row property with a function; see
-    create-rls-policy-row-comparison-refused.
+    create-rls-policy-row-comparison.
   args:
   - policy
   - create
@@ -291,11 +291,11 @@ tests:
   - security
   - rls
   - policy
-- name: create-rls-policy-row-comparison-refused
+- name: create-rls-policy-row-comparison
   description: |
-    owner = current_user() is outside the policy predicate grammar: geode
-    refuses it at DDL time with 42000 rather than storing a policy that
-    cannot compile and so denies everything (b5130bf4).
+    A row condition (owner = current_user()) is accepted on a READ policy and
+    filters the rows a read returns (REQ-RLS-SESSION-ROW-CONDITIONS). It was
+    refused with 42000 before that.
   args:
   - policy
   - create
@@ -304,6 +304,54 @@ tests:
   - user_data
   - --condition
   - owner = current_user()
+  expect:
+    exit_code: 0
+    stdout_contains:
+    - policy
+    - created
+  tags:
+  - security
+  - rls
+  - policy
+- name: delete-rls-policy-row-comparison
+  description: Remove the row policy so it does not filter later reads.
+  args:
+  - policy
+  - delete
+  - user_data_access_rowcmp
+  expect:
+    exit_code: 0
+  tags:
+  - security
+  - rls
+  - policy
+- name: create-rls-policy-row-comparison-for-write-refused
+  description: No write path evaluates a row condition, so DDL refuses it on a WRITE policy.
+  args:
+  - query
+  - CREATE POLICY user_data_rowcmp_write ON GRAPH * FOR WRITE USING owner = current_user()
+  expect:
+    exit_code: 1
+    stdout_contains:
+    - '"status_class":"42000"'
+    - applies only to a policy FOR READ or MATCH
+  tags:
+  - security
+  - rls
+  - policy
+  - negative
+- name: create-rls-policy-outside-grammar-refused
+  description: |
+    A condition outside the policy predicate grammar is refused at DDL time
+    rather than stored as a policy that denies everything (b5130bf4).
+  args:
+  - policy
+  - create
+  - user_data_access_badcmp
+  - --table
+  - user_data
+  - --condition
+  - owner > current_user()
   expect:
     exit_code: 1
     stdout_contains:
