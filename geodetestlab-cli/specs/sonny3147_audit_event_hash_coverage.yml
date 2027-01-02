@@ -97,7 +97,7 @@ tests:
     # target: the second record (an ordinary, non-DIGEST record)
     i = 1
     l = lines[i]
-    if mode == "timestamp":   l = re.sub(r'"timestamp":"2026-', '"timestamp":"2025-', l, count=1)
+    if mode == "timestamp":   l = re.sub(r'"timestamp":"(\d{4})-', lambda m: '"timestamp":"%d-' % (int(m.group(1)) - 1), l, count=1)
     elif mode == "actor":     l = re.sub(r'"actor":"user:(\d+)"', '"actor":"user:99"', l, count=1)
     elif mode == "result":    l = l.replace('"result":"success"', '"result":"failure"', 1)
     elif mode == "details":   l = re.sub(r'"details":\{"username":"([a-z0-9]+)"', r'"details":{"username":"x\1"', l, count=1)

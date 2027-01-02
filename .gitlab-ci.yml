@@ -400,7 +400,10 @@ test-all:
     # error.TlsRequired). A native build links the image's libssl/libcrypto.
     - apk add --no-cache openssl-dev
     - rm -rf ../geode-client-go
-    - git clone --depth 1 https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/devnw/codepros/geode/geode-client-go.git ../geode-client-go
+    - git init --quiet ../geode-client-go
+    - git -C ../geode-client-go fetch --quiet --depth 1 https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/devnw/codepros/geode/geode-client-go.git "$GEODE_GO_CLIENT_REF"
+    - git -C ../geode-client-go checkout --quiet --detach FETCH_HEAD
+    - test "$(git -C ../geode-client-go rev-parse HEAD)" = "$GEODE_GO_CLIENT_REF"
     # Install Zig (reuses cache from build-zig job)
     - |
       if [ ! -d "zig-x86_64-linux-${ZIG_VERSION}" ]; then
