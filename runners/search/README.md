@@ -48,7 +48,7 @@ Each transport runs the same assertions with the real Go driver.
   generation. Roll back and verify the original generation and hits.
 - Exclude the cheaper, unrelated shortcut from the weighted path.
   Check the cost, document order and edge identifiers. A query over
-  its cost budget has no path. Time and visit limits must return an
+  its cost budget has no path. Time and visit limits, and cancelling a running traversal, must return an
   error without partial rows.
 - Interleave changes from both organizations. Save and repeat the
   first checkpoint. After a normal restart and, separately, process

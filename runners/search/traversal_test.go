@@ -3,10 +3,14 @@
 package search_test
 
 import (
+	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"reflect"
+	"strings"
 	"testing"
+	"time"
 )
 
 func boundedPaths(t *testing.T, s *server) {
@@ -29,9 +33,10 @@ func boundedPaths(t *testing.T, s *server) {
 			t.Fatalf("over-budget path must be absent: %s", safeErr(err))
 		}
 	})
-	t.Run("CancelNoPartialRows", func(t *testing.T) {
+	t.Run("TimeBudgetNoPartialRows", func(t *testing.T) {
 		refusal(t, n.reader, "58000", "CALL algo.bfs.stream($src,{"+options+",maxTimeMs:0})", from)
 	})
+	t.Run("CancelNoPartialRows", func(t *testing.T) { cancelInFlight(t, s, n) })
 	t.Run("VisitLimit", func(t *testing.T) {
 		refusal(t, n.reader, "58000", "CALL algo.bfs.stream($src,{"+options+",maxNodes:1})", from)
 	})
@@ -56,4 +61,43 @@ func boundedPaths(t *testing.T, s *server) {
 			t.Fatal("expected one complete route")
 		}
 	})
+}
+
+// Eight hops through a clique of 12 are some 200 million walks, minutes of
+// work, so the traversal is still running when its context is cancelled.
+func cancelInFlight(t *testing.T, s *server, n *scope) {
+	const members = 12
+	for k := range members {
+		write(t, n.writer, fmt.Sprintf("CREATE (:Busy {k:%d})", k))
+	}
+	write(t, n.writer, "MATCH (a:Busy), (b:Busy) WHERE a.k <> b.k CREATE (a)-[:NEXT]->(b)")
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	const after = time.Second
+	timer := time.AfterFunc(after, cancel)
+	defer timer.Stop()
+	start := time.Now()
+	rows, err := n.reader.QueryContext(ctx, "MATCH (a:Busy {k:0})"+strings.Repeat("-[:NEXT]->()", 7)+"-[:NEXT]->(b) RETURN count(b)")
+	got := 0
+	if err == nil {
+		defer closeFixture(t, rows)
+		for rows.Next() {
+			got++
+		}
+		err = rows.Err()
+	}
+	elapsed := time.Since(start)
+	t.Logf("traversal ended after %s with %s and %d rows", elapsed.Round(time.Millisecond), safeErr(err), got)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected cancellation of a running traversal, got %s", safeErr(err))
+	}
+	if got != 0 {
+		t.Fatalf("cancelled traversal returned %d partial rows", got)
+	}
+	if elapsed < after || elapsed > after+10*time.Second {
+		t.Fatalf("cancellation at %s took effect after %s", after, elapsed)
+	}
+	if one(t, n.reader, "MATCH (n:Doc) RETURN count(n)") != 3 {
+		t.Fatal("connection unusable after cancellation")
+	}
 }

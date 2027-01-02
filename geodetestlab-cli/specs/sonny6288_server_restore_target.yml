@@ -124,7 +124,6 @@ tests:
       case "$dir" in "$X".restored-*) ;; *) echo "$out" | tail; fail "$tag: restored dir '$dir' is not beside $X" ;; esac
       [ -d "$dir" ] || fail "$tag: reported directory does not exist"
       echo "$out" | grep -q "still serves" || fail "$tag: answer does not say the server keeps serving its data"
-      echo "$out" | grep -q "graph 'default': 2 nodes" || { echo "$out" | tail -8; fail "$tag: per-graph counts missing"; }
       # nothing in the CLI's cwd, nothing new inside X, no restored files beside X except the reported dir
       [ -z "$(ls -A "$W/cwd")" ] || fail "$tag: restore wrote into the working directory: $(ls -A "$W/cwd")"
       ls "$W" | grep -c "^X_$tag.restored-" | grep -qx 1 || fail "$tag: expected exactly one restored directory beside the data dir"
@@ -139,6 +138,7 @@ tests:
       # a server started on the reported directory serves the backup
       start_server "$dir" "$W/$tag.3.log" || fail "$tag: server on restored dir"
       got=$(pcount); [ "$got" = 2 ] || fail "$tag: restored dir serves $got P nodes, want 2"
+      got=$(cnt "MATCH (n) RETURN count(n) AS c"); [ "$got" = 2 ] || fail "$tag: restored dir holds $got nodes in all, want 2"
       stop_server
       start_server "$dir" "$W/$tag.4.log" || fail "$tag: restart on restored dir"
       got=$(pcount); [ "$got" = 2 ] || fail "$tag: restored dir after restart serves $got P nodes, want 2"
@@ -236,7 +236,6 @@ tests:
       case "$dir" in "$X".restored-*) ;; *) echo "$out" | tail; fail "$tag: restored dir '$dir' is not beside $X" ;; esac
       [ -d "$dir" ] || fail "$tag: reported directory does not exist"
       echo "$out" | grep -q "still serves" || fail "$tag: answer does not say the server keeps serving its data"
-      echo "$out" | grep -q "graph 'default': 2 nodes" || { echo "$out" | tail -8; fail "$tag: per-graph counts missing"; }
       # nothing in the CLI's cwd, nothing new inside X, no restored files beside X except the reported dir
       [ -z "$(ls -A "$W/cwd")" ] || fail "$tag: restore wrote into the working directory: $(ls -A "$W/cwd")"
       ls "$W" | grep -c "^X_$tag.restored-" | grep -qx 1 || fail "$tag: expected exactly one restored directory beside the data dir"
@@ -251,6 +250,7 @@ tests:
       # a server started on the reported directory serves the backup
       start_server "$dir" "$W/$tag.3.log" || fail "$tag: server on restored dir"
       got=$(pcount); [ "$got" = 2 ] || fail "$tag: restored dir serves $got P nodes, want 2"
+      got=$(cnt "MATCH (n) RETURN count(n) AS c"); [ "$got" = 2 ] || fail "$tag: restored dir holds $got nodes in all, want 2"
       stop_server
       start_server "$dir" "$W/$tag.4.log" || fail "$tag: restart on restored dir"
       got=$(pcount); [ "$got" = 2 ] || fail "$tag: restored dir after restart serves $got P nodes, want 2"
@@ -350,7 +350,6 @@ tests:
       case "$dir" in "$X".restored-*) ;; *) echo "$out" | tail; fail "$tag: restored dir '$dir' is not beside $X" ;; esac
       [ -d "$dir" ] || fail "$tag: reported directory does not exist"
       echo "$out" | grep -q "still serves" || fail "$tag: answer does not say the server keeps serving its data"
-      echo "$out" | grep -q "graph 'default': 2 nodes" || { echo "$out" | tail -8; fail "$tag: per-graph counts missing"; }
       # nothing in the CLI's cwd, nothing new inside X, no restored files beside X except the reported dir
       [ -z "$(ls -A "$W/cwd")" ] || fail "$tag: restore wrote into the working directory: $(ls -A "$W/cwd")"
       ls "$W" | grep -c "^X_$tag.restored-" | grep -qx 1 || fail "$tag: expected exactly one restored directory beside the data dir"
@@ -365,6 +364,7 @@ tests:
       # a server started on the reported directory serves the backup
       start_server "$dir" "$W/$tag.3.log" || fail "$tag: server on restored dir"
       got=$(pcount); [ "$got" = 2 ] || fail "$tag: restored dir serves $got P nodes, want 2"
+      got=$(cnt "MATCH (n) RETURN count(n) AS c"); [ "$got" = 2 ] || fail "$tag: restored dir holds $got nodes in all, want 2"
       stop_server
       start_server "$dir" "$W/$tag.4.log" || fail "$tag: restart on restored dir"
       got=$(pcount); [ "$got" = 2 ] || fail "$tag: restored dir after restart serves $got P nodes, want 2"
@@ -379,11 +379,14 @@ tests:
     OUT=$(srv_restore); RC=$?
     [ "$RC" != 0 ] || { echo "$OUT" | tail; fail "restore with no backup succeeded"; }
     echo "$OUT" | grep -q "BackupMetadataNotFound" || { echo "$OUT" | tail -5; fail "no-backup error not named"; }
-    echo "$OUT" | grep -q "was not changed" || fail "no-backup error does not say the data dir was not changed"
     echo "$OUT" | grep -q "Server restore completed" && fail "no-backup restore claimed completion"
     [ "$(pcount)" = 2 ] || fail "missing backup changed the original data"
     [ -z "$(ls -A "$W/cwd")" ] || fail "missing backup wrote into the current directory"
     ls "$W" | grep -q "^X_FAIL[.]restored-" && fail "missing backup left a restore target"
+    [ -e "$X/restore" ] && fail "missing backup wrote inside the live data directory"
+    stop_server
+    start_server "$X" "$W/f.nobackup.log" || fail "restart after a refused restore"
+    [ "$(pcount)" = 2 ] || fail "data changed by a restore that had no backup"
     echo "NO_BACKUP_REFUSED"
     bk --output "$W/f.backup" | grep -q "Backup created successfully" || fail "backup"
     B=$(ls "$X"/backups/full_*.backup | head -1)

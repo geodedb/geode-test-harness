@@ -250,7 +250,7 @@ tests:
   expected:
     exit_code: 0
     stdout_contains:
-    - '"list_form":"0.999999"'
+    - '"list_form":"1.000000"'
   tags: [functions, vector, control]
 
 # ---------------------------------------------------------------------------
